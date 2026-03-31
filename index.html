@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mamorino3 Bruteforce Checklist</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; text-align: center; background: #f4f4f9; color: #333; margin: 0; padding-bottom: 100px; }
+        .header { position: sticky; top: 0; background: #fff; padding: 20px; border-bottom: 3px solid #007bff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 100; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        .num { background: #fff; border: 1px solid #ddd; padding: 10px 5px; font-size: 16px; cursor: pointer; border-radius: 4px; transition: all 0.2s; user-select: none; }
+        .num:hover { background: #e9ecef; }
+        .num.checked { background: #ff4757; color: #fff; text-decoration: line-through; border-color: #ff4757; opacity: 0.6; }
+        .num.current { border: 3px solid #007bff; background: #e1f5fe; font-weight: bold; transform: scale(1.1); z-index: 10; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .controls { margin-top: 10px; }
+        button { padding: 8px 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; margin: 5px; }
+        button:hover { background: #0056b3; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Mamorino3 10,000通り攻略リスト</h1>
+        <div class="controls">
+            <p>【Spaceキー】または【クリック】でチェックして次へ</p>
+            <h2 id="status">現在の番号: 0000</h2>
+            <button onclick="resetProgress()">進捗をリセット</button>
+        </div>
+    </div>
+    <div id="grid" class="grid"></div>
+
+<script>
+    const grid = document.getElementById('grid');
+    const status = document.getElementById('status');
+    let currentIndex = parseInt(localStorage.getItem('mamorino_index')) || 0;
+    const total = 10000;
+    const elements = [];
+
+    // 初期生成（DocumentFragmentを使って一気に反映）
+    const fragment = document.createDocumentFragment();
+    for (let i = 0; i < total; i++) {
+        const div = document.createElement('div');
+        const code = i.toString().padStart(4, '0');
+        div.className = 'num';
+        div.textContent = code;
+
+        if (i < currentIndex) div.classList.add('checked');
+        if (i === currentIndex) div.classList.add('current');
+
+        div.onclick = () => jumpTo(i);
+        fragment.appendChild(div);
+        elements.push(div);
+    }
+    grid.appendChild(fragment);
+
+    // 初回表示時に現在の位置までスクロール
+    if (currentIndex > 0) {
+        setTimeout(() => elements[currentIndex].scrollIntoView({ block: 'center' }), 100);
+    }
+
+    function jumpTo(index) {
+        elements[currentIndex].classList.remove('current');
+        // 全体のチェック状態を更新
+        for(let i = 0; i < total; i++) {
+            if (i < index) elements[i].classList.add('checked');
+            else elements[i].classList.remove('checked');
+        }
+        currentIndex = index;
+        elements[currentIndex].classList.add('current');
+        updateUI();
+    }
+
+    function next() {
+        if (currentIndex < total - 1) {
+            elements[currentIndex].classList.remove('current');
+            elements[currentIndex].classList.add('checked');
+            currentIndex++;
+            elements[currentIndex].classList.add('current');
+            updateUI();
+            elements[currentIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    function updateUI() {
+        const code = currentIndex.toString().padStart(4, '0');
+        status.textContent = `現在の番号: ${code}`;
+        localStorage.setItem('mamorino_index', currentIndex);
+    }
+
+    function resetProgress() {
+        if (confirm('リセットして0000に戻しますか？')) {
+            localStorage.removeItem('mamorino_index');
+            location.reload();
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+            e.preventDefault();
+            next();
+        }
+    });
+</script>
+</body>
+</html>
